@@ -6,6 +6,14 @@ taskbar by default and can be dragged anywhere.
 
 ![The widget on the taskbar](screenshot.png)
 
+It is a single native Win32 program that is built to be unnoticeable:
+
+| | |
+| --- | --- |
+| Memory | about 4 MB private (about 22 MB working set, mostly shared Windows libraries) |
+| CPU when idle | about 0.002% of a 16-thread PC |
+| CPU per update | a few milliseconds |
+
 ## Features
 
 - Session (5 hour) and weekly limits, with a countdown to each reset
@@ -17,11 +25,10 @@ taskbar by default and can be dragged anywhere.
 
 ## Requirements
 
-- Windows 10 or 11 with .NET Framework 4.8 (included with Windows)
+- Windows 10 (1703 or later) or Windows 11
+- [MinGW-w64](https://winlibs.com) to build: `winget install BrechtSanders.WinLibs.POSIX.UCRT`
 - For Claude limits: [Claude Code](https://claude.com/claude-code), signed in with a subscription
 - For Antigravity limits: the `agy` command line tool, signed in
-
-No SDK or packages are needed. The build uses the C# compiler that ships with Windows.
 
 ## Install
 
@@ -41,19 +48,24 @@ To uninstall: untick **Start with Windows**, choose **Exit**, then delete
 
 | Provider | Source |
 | --- | --- |
-| Claude | `https://api.anthropic.com/api/oauth/usage`, using the Claude Code sign-in in `~/.claude/.credentials.json` |
-| Antigravity | `agy usage --json` |
+| Claude | `api.anthropic.com/api/oauth/usage`, using the Claude Code sign-in in `~/.claude/.credentials.json` |
+| Antigravity | `daily-cloudcode-pa.googleapis.com` (`retrieveUserQuotaSummary`), using the `agy` sign-in in Windows Credential Manager |
 
-If a live check fails and [T3 Code](https://github.com/pingdotgg/t3code) is
-installed, the widget shows T3 Code's cached copy. The provider name turns amber and
-hovering over the widget explains why.
+The Antigravity sign-in expires about hourly and the widget does not renew it itself.
+When it has expired, the widget uses [T3 Code](https://github.com/pingdotgg/t3code)'s
+cached copy if that is recent, and otherwise runs `agy usage --json`, which renews the
+sign-in. That run is the only heavy step (around 200 MB for a few seconds) and happens
+at most once every 15 minutes.
+
+If a live check fails, the widget shows the last numbers it has, or T3 Code's copy.
+The provider name turns amber and hovering over the widget explains why.
 
 Things to know before you use it:
 
-- The Claude usage endpoint is **undocumented** and may change or stop working. The
-  widget sends a Claude Code user agent when calling it.
-- Your Claude token is only read, and is only sent to `api.anthropic.com`. The widget
-  never refreshes or rewrites it. When it expires, using Claude Code renews it.
+- Both usage endpoints are **undocumented** and may change or stop working. The widget
+  identifies itself as Claude Code and as Antigravity when calling them.
+- Your tokens are only read, and are only sent to Anthropic and Google respectively.
+  The widget never refreshes or rewrites them.
 - The Antigravity bars show the first model group reported (Gemini). Other groups are
   listed in the tooltip.
 
